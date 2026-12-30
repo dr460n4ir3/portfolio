@@ -1,6 +1,8 @@
 function Footer() {
   return (
-    <h1 className="text-orange-500 font-bold text-sm">© 2023 This page was created by Stephen McNeilly</h1>
+    <footer className="p-4 text-brand border-t border-line mt-8 font-bold text-sm">
+      © {new Date().getFullYear()} Stephen McNeilly
+    </footer>
   )
 }
 

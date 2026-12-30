@@ -1,26 +1,33 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
+export type User = { name: string; role: 'admin' | 'member' | 'client' }
+
 type Auth = {
-  signedIn: boolean
-  setSignedIn: (value: boolean) => void
+  user: User | null
+  refresh: () => Promise<User | null> // ask the server who is signed in
   logout: () => Promise<void>
 }
 
 const AuthContext = createContext<Auth | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState(false)
+  const [user, setUser] = useState<User | null>(null)
 
-  useEffect(() => {
-    fetch('/api/auth/me').then((res) => setSignedIn(res.ok))
-  }, [])
+  async function refresh() {
+    const res = await fetch('/api/auth/me')
+    const next: User | null = res.ok ? await res.json() : null
+    setUser(next)
+    return next
+  }
+
+  useEffect(() => { refresh() }, [])
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' })
-    setSignedIn(false)
+    setUser(null)
   }
 
-  return <AuthContext.Provider value={{ signedIn, setSignedIn, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, refresh, logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

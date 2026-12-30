@@ -4,15 +4,21 @@ import { animals, findAnimal } from './animal';
 import { checkImport, type Import } from './import';
 import { pool } from './db';
 import multer from 'multer';
+import { rm } from 'node:fs/promises';
+import { hasInjection, scanFile } from './scan';
+import { extname } from 'node:path';
 import cookieParser from 'cookie-parser';
-import { authRoutes, requireSignIn } from './auth';
+import { authRoutes, requireRole, requireSignIn, type User } from './auth';
+import { hireRoutes } from './hire';
 
 
 const app: Express = express();
 const port = 3000;
 app.use(cookieParser());
 app.use('/api/auth', authRoutes);
+app.use('/api/hire', hireRoutes); // public: anyone can send a request
 app.use(['/api/jobs', '/api/uploads'], requireSignIn);
+app.use('/api/jobs', requireRole('admin', 'member')); // clients only get uploads
 app.set('trust proxy', 'loopback'); // behind nginx: see the visitor's real IP
 
 // Allow the Vite dev server (default port 5173) to call this API from the browser.
@@ -126,22 +132,43 @@ const upload = multer({
   fileFilter: (req, file, cb) => cb(null, /\.(pdf|txt|md)$/i.test(file.originalname)),
 });
 
+// The admin sees every upload; everyone else sees only their own
 app.get('/api/uploads', async (req: Request, res: Response) => {
+  const user = res.locals.user as User;
   const result = await pool.query(
-    'SELECT id, client_name, upload_description, upload_title, status, upload_date FROM uploads ORDER BY id'
+    `SELECT id, client_name, upload_description, upload_title, status, upload_date FROM uploads
+     WHERE $1::boolean OR link_id = $2 ORDER BY id`,
+    [user.role === 'admin', user.linkId ?? null]
   );
   res.json(result.rows);
 });
 
 app.post('/api/uploads', upload.single('file'), async (req: Request, res: Response) => {
-  const { client_name, upload_description } = req.body ?? {};
-  if (!req.file || !client_name || !upload_description) {
-    res.status(400).json({ error: 'Name, description and a PDF, TXT or MD file are required' });
+  const user = res.locals.user as User; // who uploaded comes from the sign-in, not the form
+  const title = String(req.body?.upload_title ?? '').trim();
+  const description = String(req.body?.upload_description ?? '').trim();
+
+  if (!req.file || !title) {
+    if (req.file) await rm(req.file.path, { force: true });
+    res.status(400).json({ error: 'A title and a PDF, TXT or MD file are required' });
     return;
   }
+
+  // Same checks for every file: anything that fails is deleted
+  const reason = hasInjection(`${title}\n${description}`)
+    ? 'the title or description contains instructions aimed at an AI system'
+    : await scanFile(req.file.path, req.file.originalname);
+  if (reason) {
+    await rm(req.file.path, { force: true });
+    console.warn(`Rejected upload from ${user.name} (${req.ip}): ${reason}`);
+    res.status(422).json({ error: `File rejected and deleted: ${reason}` });
+    return;
+  }
+
   await pool.query(
-    'INSERT INTO uploads (client_name, upload_description, upload_title, stored_name) VALUES ($1, $2, $3, $4)',
-    [client_name, upload_description, req.file.originalname, req.file.filename]
+    `INSERT INTO uploads (client_name, upload_description, upload_title, file_extension, stored_name, uploader_ip, link_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+    [user.name, description, title, extname(req.file.originalname).toLowerCase(), req.file.filename, req.ip, user.linkId ?? null]
   );
   res.status(201).json({ ok: true });
 });

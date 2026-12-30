@@ -1,3 +1,12 @@
+import Header from '../components/Header'
+import Bio from '../components/Bio'
+
 export default function About() {
-  return <h1 className="text-4xl font-bold">About </h1>
+  return (
+    <>
+      <Header />
+      <br />
+      <Bio />
+    </>
+  )
 }

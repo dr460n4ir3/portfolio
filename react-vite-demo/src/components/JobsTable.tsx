@@ -49,7 +49,7 @@ export default function JobsTable() {
         <input name="client_name" placeholder="Name" required className="border p-1" />
         <input name="client_email" type="email" placeholder="Email" required className="border p-1" />
         <input name="project_description" placeholder="Project" required className="border p-1" />
-        <button className="bg-orange-500 text-white px-3">Add</button>
+        <button className="bg-brand text-black font-bold px-3">Add</button>
       </form>
 
       <table className="w-full text-left">
