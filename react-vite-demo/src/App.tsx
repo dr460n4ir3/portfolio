@@ -7,10 +7,12 @@ import Hire from './pages/Hire'
 import Uploads from './pages/Uploads'
 import About from './pages/About'
 import Members from './pages/Members'
+import { AuthProvider } from './components/AuthContext'
 
 export default function App() {
   return (
     <BrowserRouter>
+    <AuthProvider>
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
@@ -21,6 +23,7 @@ export default function App() {
       </Routes>
       <br />
       <Footer />
+    </AuthProvider>
     </BrowserRouter>
   )
 }

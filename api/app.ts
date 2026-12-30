@@ -5,13 +5,15 @@ import { checkImport, type Import } from './import';
 import { pool } from './db';
 import multer from 'multer';
 import cookieParser from 'cookie-parser';
-import { authRoutes } from './auth';
+import { authRoutes, requireSignIn } from './auth';
 
 
 const app: Express = express();
 const port = 3000;
 app.use(cookieParser());
 app.use('/api/auth', authRoutes);
+app.use(['/api/jobs', '/api/uploads'], requireSignIn);
+app.set('trust proxy', 'loopback'); // behind nginx: see the visitor's real IP
 
 // Allow the Vite dev server (default port 5173) to call this API from the browser.
 app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));

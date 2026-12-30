@@ -1,3 +1,4 @@
+import SignIn from "../components/SignIn";
 import UploadsTable from "../components/UploadsTable";
 
 export default function Jobs() {
@@ -11,7 +12,9 @@ export default function Jobs() {
     You can upload your files here.
     </p>
     <br />
-    <UploadsTable />
+    <SignIn>
+      <UploadsTable />
+    </SignIn>
     </>
   )
 }

@@ -1,13 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useAuth } from './AuthContext'
 
 // Shows its children only to someone who is signed in
 export default function SignIn({ children }: { children: ReactNode }) {
-  const [signedIn, setSignedIn] = useState(false)
+  const { signedIn, setSignedIn } = useAuth()
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    fetch('/api/auth/me').then((res) => setSignedIn(res.ok))
-  }, [])
 
   async function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -20,11 +17,6 @@ export default function SignIn({ children }: { children: ReactNode }) {
     setError(res.ok ? '' : 'Sign-in failed')
   }
 
-  async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST' })
-    setSignedIn(false)
-  }
-
   if (!signedIn) {
     return (
       <form onSubmit={login} className="flex gap-2 p-4">
@@ -35,10 +27,5 @@ export default function SignIn({ children }: { children: ReactNode }) {
     )
   }
 
-  return (
-    <>
-      <button onClick={logout} className="m-4 underline">Sign out</button>
-      {children}
-    </>
-  )
+  return <>{children}</>
 }
