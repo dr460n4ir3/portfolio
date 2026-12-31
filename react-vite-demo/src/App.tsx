@@ -18,7 +18,7 @@ export default function App() {
     <AuthProvider>
       <FireClicks />
       <Navbar />
-      <main className="max-w-5xl mx-auto">
+      <main className="w-full max-w-5xl mx-auto flex-1 pb-8">
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/hire" element={<Hire />} />
